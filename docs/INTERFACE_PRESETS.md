@@ -2,6 +2,8 @@
 
 SDK 4.15，能力 `ui.composition.v1`。它扩展既有 `styles` 服务，不改变 Contract v1/v2、页面 Schema 或 SDK 程序集基线 4.0.0.0。
 
+普通导航动画可在风格顶层使用 `pageTransitions` 单独定义，无须替换布局。既有 `layout.motion` 字段继续有效，见 [页面过渡扩展](PAGE_TRANSITIONS.md)。
+
 ## 1. 运行模型
 
 界面方案沿用 `style.json`：配色、类型级样式和动画定义不变，新增可选 `layout`。只有风格的旧文件继续有效。文件是有界数据，不加载脚本、XAML、程序集、网络资源或任意本机路径。
@@ -65,6 +67,8 @@ var response = await context.RequestFromUserAsync("styles", new JsonObject
 
 `layout.settings` 每个键同时表示“禁用对应用户编辑器”和“界面运行时使用此方案的值”。用户保存的值不被替换，设置页仍显示原值，并说明当前由哪个方案接管。关闭方案后解除禁用，原值立即生效。拖动调整被接管的区域尺寸也会禁用。
 
+主窗口记忆宽高及“恢复默认窗口大小”属于宿主偏好，不新增方案可接管键；完整方案启用时按钮仍可用。启动会先恢复保存的逻辑尺寸再准备界面首帧，始终按当前主屏居中；方案应继续按实际窗口尺寸响应，不依赖固定启动大小或上次窗口位置。现有 Contract、Schema 和字段默认值保持兼容。
+
 可用键：`navigationRight`、`playerTop`、`sidebarWidth`、`playerHeight`、`myMusicExpanded`、`pluginsExpanded`、`playlistsExpanded`、`controlCornerRadius`、`fontSize`、`theme`、`accent`、`accentFromBackground`、`uiOpacity`、`titleBarOpacity`、`navigationOpacity`、`contentOpacity`、`playerOpacity`、`backgroundImageOpacity`、`backgroundImageStretch`、`titleButtonsOnLeft`。
 
 仅允许视觉参数，不接受音量、音频设备、网络授权、数据路径、文件权限或插件审批。布尔键必须是 JSON 布尔值；尺寸、透明度和颜色按 SDK 校验范围填写。未声明的键不受方案控制。用户通过终端改变原偏好不会改变方案的有效值；这些偏好在关闭方案后生效。
@@ -116,7 +120,7 @@ var response = await context.RequestFromUserAsync("styles", new JsonObject
 
 `StyleRule.scope` 可以限定到具有指定样式类的祖先范围，例如只改变沉浸播放器内的 TextBlock 或 VectorIcon，而不影响设置页。VectorIcon 的 foreground 对应其画刷。原有类型级规则、按压反馈和 morph 操作继续可用，详见 [STYLE_EXTENSIONS](STYLE_EXTENSIONS.md)。
 
-`lyrics.edgeToEdge:true` 在歌词页移除窗口内侧描边，退出后恢复正常窗口外观。`artwork` 表现节点在方案仍启用时复用封面控件和模糊实例；需要常驻背景时不要为它设置 `whenPage`，可用内容层及条件遮罩决定可见范围。移除方案时释放引用。自动外观扩展声明 `runtime.startup.v1`、`autoStart:true` 及样式/布局能力，宿主在显示首个窗口前完成其初始贡献；桌宠等依赖可见窗口的扩展仍在窗口打开后启动。
+`lyrics.edgeToEdge:true` 让转场扩展到方案安排的歌词视口边缘，并为实际标题栏和进度滑块留出空间。放在侧栏顶部的应用标志随侧栏逐段遮盖。`artwork` 表现节点在方案仍启用时复用封面控件和模糊实例；需要常驻背景时不要为它设置 `whenPage`，可用内容层及条件遮罩决定可见范围。移除方案时释放引用。自动外观扩展声明 `runtime.startup.v1`、`autoStart:true` 及样式/布局能力，宿主在显示首个窗口前完成其初始贡献；桌宠等依赖可见窗口的扩展仍在窗口打开后启动。
 
 歌词菜单扩展位置 `lyrics.more` 保持有效，入口统一在播放栏“更多”菜单的歌词分组。旧 `LyricsMore` 命名锚点保留为不可见占位，不再提供独立按钮。
 

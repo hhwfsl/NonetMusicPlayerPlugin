@@ -1,6 +1,6 @@
 # Nonet 插件开发模板
 
-开发模板 **4.16.0** 对应插件 SDK **4.16.0**，建议使用 [Nonet 桌面 0.4.0-beta.37](https://github.com/hhwfsl/NonetMusicPlayer/releases/tag/v0.4.0-beta.37) 源码构建和调试。SDK 程序集兼容基线仍为 4.0.0.0；插件按所需能力协商兼容性，不按播放器版本强制升级。
+开发模板 **4.16.1** 对应插件 SDK **4.16.0**，建议使用 [Nonet 桌面 0.4.0-beta.53](https://github.com/hhwfsl/NonetMusicPlayer/releases/tag/v0.4.0-beta.53) 源码构建和调试。SDK 程序集兼容基线仍为 4.0.0.0，插件按所需能力协商兼容性。
 
 SDK 4.16 增加可选选择器方向/提示控制及近期统计图表接口。完整能力及兼容规则见 [PLUGIN_DEVELOPMENT](docs/PLUGIN_DEVELOPMENT.md)、[UNIVERSAL_EXTENSIONS](docs/UNIVERSAL_EXTENSIONS.md) 和 [STYLE_EXTENSIONS](docs/STYLE_EXTENSIONS.md)。最小模板仍通过 ProjectReference 使用宿主 SDK，不强制声明这些能力。
 
@@ -55,6 +55,10 @@ pwsh ./build.ps1 -Player D:/Source/NonetMusicPlayer -Rids win-x64
 5. 按需要声明最小权限和 `requiredCapabilities`；不需要的权限不要添加。
 6. 构建、运行测试，在真实 Nonet 的插件中心导入对应平台包。托管代码首次启用须阅读并确认信任警告。
 
+## 开发搜索音源
+
+在清单声明 `musicSearch`、`media-source` 与网络权限。`music.search` 返回稳定 ID 和基本信息，`playback.resolve` 返回宿主可读取的音频流。由宿主负责本地歌单和播放队列，插件可通过 `supportsShareLink` 提供公开曲目链接，通过 `follow-catalog` 请求宿主订阅平台目录。加封面、分享或订阅时，按本节所选能力检查宿主支持。[音源接口参考](docs/UNIVERSAL_EXTENSIONS.md#音乐搜索与目录导入sdk-47)
+
 ## 工程结构
 
 ```text
@@ -78,6 +82,7 @@ Directory.Build.props         定位并引用宿主 SDK
 - [运行形态、权限、控件、服务与生命周期](docs/REFERENCE.md)
 - [通用扩展协议](docs/EXTENSIONS.md)
 - [旧 Contract 与音源/歌词协议](docs/PLUGIN_DEVELOPMENT.md)
+- [桌面与 CLI 宿主能力差异](docs/CLI_DESKTOP_PARITY.md)
 - [Agent 使用模板的约束与步骤](docs/AGENT_GUIDE.md)
 
 不要将托管或独立进程插件视为操作系统沙箱。它们以当前用户权限运行，应审查来源和代码；宿主服务的权限检查不能阻止恶意进程自行访问操作系统。

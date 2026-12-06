@@ -1,12 +1,55 @@
 # 通用扩展接口参考（SDK 4.16）
 
+支持 `media.follow-catalog.v1` 的桌面宿主可接收用户确认后的 `media` 请求 `{ "operation": "follow-catalog", "catalogId": "<稳定 ID>", "name": "<显示名>" }`。源插件须提供 `media-source` 并声明网络和曲库写入权限。同插件 ID 与目录 ID 只建立一条只读订阅。宿主定期从空游标调用 `catalog.list`，完整分页成功后更新曲目和顺序。目录页可选 `name` 和 `total`，若有总数则必须与全部原始条目一致。可选整数 `unavailableCount` 只计当前页中由平台明确标记为不可用、无法提供稳定曲目 ID 的条目，省略时为零。分页应保留重复的曲目行，宿主使用各页曲目数与不可用条目数校验总数，再按音源曲目 ID 去重。普通 `import-catalog` 保持原有一次性导入语义。先检查宿主初始化能力再显示订阅或执行动作。
+
+CLI 也协商 `media.follow-catalog.v1` 和 `media.share-link.v1`。CLI 只有在用户确认的直接插件动作中接受 `follow-catalog`，动作完成后再读取完整目录；返回值中的 `subscriptions` 列出已刷新结果。普通目录查询和定时轮询不能创建订阅。
+
+桌面 beta.49 与 CLI beta.33 的互听扩展不改变插件清单或 RPC：接收到已批准设备的音频请求时，通过原音源 `playback.resolve` 获取本机流，再通过配对 HTTPS 转发。`network.library.v1` 仍不交付配对令牌或播放 URL；CLI 只协商下文实际支持的无窗口能力，不宣称桌面 UI/服务能力。音源不必重新打包；歌单封面可选字段和端点详见宿主 `docs/LAN_LIBRARY.md`。
+
+## CLI 数据与音源宿主（本地修订）
+
+CLI 在冻结 Contract v1/v2 上增加数据扩展与 `media-source` 承载，不改变 SDK 程序集身份、已有清单字段和 RPC。v2 初始化只报告实际支持的 state/actions/commands/lyrics/services、可选页面、声明式/受监督运行时、media.search 和 media.artwork-batch 能力，不声明图形 UI、原生页面或桌面钩子。已有音源不必重新打包；需要原生 UI 的服务应提供无窗口配置路径，或继续使用桌面宿主。
+
+`plugins state/invoke/reload` 可直接操作扩展。动作的宿主请求复用已有权限和命令策略，有界处理 `commands`、`catalog`、`lyrics`；未知图形服务明确返回不支持。CLI 不代替用户为危险事务确认，需在终端直接执行并确认对应命令。桌面终端调用动作时，嵌套宿主命令仍经过参数、确认和钩子校验，不重复等待当前路由锁。托管插件必须显式授权共享运行时；普通异常停用归属插件，致命错误仍可能退出宿主。
+
+配置使用共享核心账户加密实现，桌面保留原公开包装 API；扩展状态在 `Plugins/Storage/<id>`，同 ID 更新保留，不放在待替换的包内。CLI 与桌面资料目录独立。详细命令范围和图形功能边界见 [CLI_DESKTOP_PARITY](CLI_DESKTOP_PARITY.md)。
+
+## 对话代理与宿主交互
+
+对话插件通过 `catalog` 发现宿主管理的命令，通过 `commands` 提交操作名和参数数组。命令沿用终端路由、插件清单权限和宿主审批。插件复制公开歌曲链接、打开全屏歌词或检查插件更新时，使用目录中的对应命令。
+
+面向对话代理的 `catalog` 按插件已有权限提供当前命令，包括队列选择与排序、平台搜索和分享、平台歌单订阅同步、分类和小时统计、互听曲目播放及更新。依赖文件路径的操作继续使用宿主文件选择器。软件安装更新需要当次用户确认。宿主的 `host` 结果可含 `interactiveOperations`，按服务列出可通过 `interaction` 请求确认的操作。调用方应先发现字段，再请求互听交互和界面变形。
+
+## 页面过渡（可选 `ui.page-transitions.v1`）
+
+`styles` 服务通过 `StyleSheet.pageTransitions` 提供默认配置与按来源/目标页面匹配的覆盖规则；支持淡入、位移、组合效果、时长、初始透明度和缓动。`catalog` 返回目录，`resolve-page-transition` 查询叠加后的有效配置。参数、优先级、取消恢复及歌词专用转场的关系见 [PAGE_TRANSITIONS](PAGE_TRANSITIONS.md)。
+
 ## 选择器与近期统计（SDK 4.16，可选）
 
 `ui.select-options.v1` 为 `select` 增加 `popupPlacement` 和 `suppressTooltips`，见 [PLUGIN_DEVELOPMENT](PLUGIN_DEVELOPMENT.md)。同一组选项在状态刷新期间保持身份，提交动作完成后同步选中值。
 
-`statistics.charts.v1` 提供 `ListeningBarChart` 样式类型和趋势卡片样式类，见 [STYLE_EXTENSIONS](STYLE_EXTENSIONS.md)。既有 `query` 服务的 `statistics` 操作结果新增可选 `recent`：`days` 为最近七个本地日，值为秒；`hours` 为包含当前小时的二十四个小时，值为播放次数。每点包含 `label`、`value`、`detail`。需要现有 `music-read` 权限，无需新增写入权限。
+`statistics.charts.v1` 提供 `ListeningBarChart` 样式类型和趋势卡片样式类，见 [STYLE_EXTENSIONS](STYLE_EXTENSIONS.md)。既有 `query` 服务的 `statistics` 操作结果新增可选 `recent`：`days` 为最近七个本地日，值为秒；`hours` 为包含当前小时的二十四个小时，值为播放次数；`hourDurations` 使用同一小时时间窗，值为实际聆听秒数。每点包含 `label`、`value`、`detail`。需要现有 `music-read` 权限，无需新增写入权限。
 
-小时计数基于开始聆听超过一秒的真实播放会话；暂停恢复不重复计数。UTC 整点键避免本地小时重复，持久化最多七十二个桶。旧版本只有每日数据，因此旧小时图保持零，不根据每日记录分摊。`recent` 不受既有 day/month/year 筛选改变，其余统计字段语义保持不变。
+小时计数基于开始聆听超过一秒的真实播放会话；暂停恢复不重复计数。时长同时根据单调时钟和音频位置确认，界面延迟不会丢弃已播放的音频，暂停或无音频前进的间隔不计入。跨整点和本地午夜分段累计。UTC 整点键避免本地小时重复；内存缓存保留七十二个小时，完整小时记录与会话明细在 SQLite 长期保留。旧版本缺少的小时次数或时长不根据每日记录分摊，也不将次数换算为时长。`recent.hasIncompleteHourHistory` 表示时间窗内存在未分配到小时的日记录，`recent.todaySeconds` 保留今日累计；该覆盖标记供查询使用。`recent` 不受既有 day/month/year 筛选改变。
+
+## 听歌明细（可选 `statistics.journal.v1`）
+
+插件先检查 `host` 目录中的能力，再通过现有 `query` 服务读取明细，需要 `music-read` 权限。请求示例：
+
+```json
+{"operation":"statistics.history","arguments":["session"],"limit":50,"offset":0}
+```
+
+`arguments[0]` 为 `session`、`interval`、`event` 或 `hour`，缺省为 `session`；可选 `sessionId` 限定会话。插件请求每页最多 100 条。结果沿用 `success`、`data`、`total`、`offset`、`limit`，`data` 为当前页数组。该查询不会把完整历史装入插件帧。
+
+- `session`：稳定会话 ID，歌曲 ID、名称、艺术家、专辑、格式、文件大小和本地路径快照，音频时长、可用的采样率与声道数，音源类型、提供商 ID、歌单快照，UTC 起止时间和时区偏移，起止位置、实际播放秒数、计入统计秒数、播放次数，初始及最后的音量、模式、输出设备，以及状态和结束原因。
+- `interval`：连续播放片段的会话 ID、UTC 起止时间、时区偏移、音频起止位置、实际播放及计入统计的秒数。暂停、跳转或时间不连续时分段；连续采样更新同一条记录。
+- `event`：稳定 ID、会话 ID、会话内序号、UTC 时间、时区偏移、播放位置、事件类型与参数。包括开始、暂停、继续、跳转、音量、播放方式、设备变化、正常完成、切歌、停止、错误、退出和异常中断。
+- `hour`：完整小时汇总，以 `utcHour` 为键，包含 `seconds` 和 `playCount`；旧记录可能只有次数、时长为零，不能视为完整覆盖。
+
+临时播放可以保留操作明细，但 `countedSeconds` 为零，保存到歌单后才参与统计。流媒体地址、鉴权请求头和凭据不写入明细。本地路径仍受既有查询脱敏规则约束。明细与日/小时汇总在同一 SQLite 事务中提交，活动播放通常每五秒检查点，暂停、跳转、切歌及正常退出也保存。非正常退出可能缺少最后一个检查点后的信息；下次启动标记为 `interrupted`，不推测丢失时长。
+
+最近播放清理、图表缓存淘汰和移除音乐引用不删除明细。SQLite 备份完整包含明细表；恢复旧 JSON 时只恢复该文件拥有的汇总，不生成不存在的历史明细，恢复前的数据库另行归档。字段可继续增补，插件应忽略不认识的可选字段。
 
 ## 类型级风格与动画（SDK 4.14，可选）
 
@@ -42,6 +85,7 @@
 搜索音源声明 `"musicSearch":{"label":"音源名","pageSize":30,"deferredArtwork":true}`，并在 `requiredCapabilities` 声明 `media.artwork-batch.v1`。没有新字段时仍使用内联 `CoverBase64`，不请求新方法；旧包和程序集不需要重编译。
 
 - `music.search` 新增字符串参数 `includeArtwork`。启用延迟封面时为 `"false"`，否则为 `"true"`；旧音源可以忽略此参数。先返回元数据，避免等待整页图片。
+- `media.share-link.v1` 为桌面宿主可选能力。音源在 `musicSearch` 中声明 `supportsShareLink: true`，并在 `media-source` 服务处理 `music.share-link`，仅接收所属音源的 `trackId`，返回 `{ "url": "https://…" }`。链接指向公开的歌曲页面，不携带账号、签名地址或临时播放令牌。旧客户端会忽略此字段，清单不需要把此能力列入 `requiredCapabilities`。宿主只在用户点击歌曲或播放器“更多”中的分享项后复制，并在成功时提示。
 - `music.artwork` 接收字符串参数 `trackIds`，其值为 JSON 字符串数组，如 `"[\"123\",\"456\"]"`。单次 1–30 个稳定歌曲 ID，只能查询发起音源自己的歌曲，不接受任意网址或本机路径。
 - 返回 `MusicSearchPage`，每项包含该歌曲的正常 `ProviderTrack` 元数据与可选 `CoverBase64`。可以省略无封面的歌曲；不得返回请求外的 ID，不能返回重复 ID 或超过请求数量。封面保持原编码大小及像素限制。
 - 宿主仅按虚拟化视口请求封面，显示及磁盘缓存有界；缓存淘汰后允许重新查询。音源也应限制缩略图和元数据缓存。
@@ -155,6 +199,16 @@ read/associate/unlink 保持既有契约；新增 parse，参数 trackId 与可�
 系统事件包括 player.track-changed/state-changed/position、navigation.changed、settings.changed、library.changed、window.changed、operation.completed、library.lyrics-missing。敏感数据不加入载荷。精确事务审计使用 Logs，状态事件用于刷新或触发异步任务。
 
 ## 文件事务
+
+### 导入前文件转换（可选 `files.transform.v1`）
+
+转换插件声明 `providedServices:["file-transform"]`、`permissions:["user-files","file-transform",...]`、`requiredCapabilities:["files.transform.v1",...]`，通过 `fileExtensions:[".example"]` 注册最多 64 个小写扩展名。托管与独立进程共用现有服务协议，不修改冻结的 `INonetExtension`。
+
+仅在用户选择/拖入文件或文件夹后，扫描标签前调用 `service:file-transform`，values 为 `{method:"file.transform",inputPath:"完整源路径",purpose:"import"}`。临时播放的 purpose 为 `temporary-play`。插件返回 `frame.state.serviceResult={success:true,outputPath:"另一普通音频文件完整路径"}`；格式拒绝返回 `success:false,message:"可读原因"`。
+
+宿主等待当前文件完成才继续导入或播放，单文件最多 20 分钟，可取消。插件必须将取消令牌传递到实际转换，失败时清理未完成输出。输出须存在、为普通音频后缀、不是源文件本身、不是符号链接。输出目录由插件配置；没有另行取得覆盖授权时必须另存，保留源文件。多个插件注册相同后缀时按插件 ID 选择首个，不连环转换。
+
+此角色仅适用于本次用户提供的文件，不能扩大自动文件读取范围。宿主不发送整首音频 Base64，也不认识特定加密格式。未启用转换插件时沿用原扫描路径和性能。目录最多 50000 文件/64 层，不跟随链接。
 
 files 需要 user-files 和当次用户操作，路径只来自宿主文件选择器，不接受 arguments 中的路径。返回成功状态，不返回源路径。
 
@@ -368,3 +422,14 @@ public Task RefreshAsync() => _runtime!.RunAsync(async token =>
 
 例如：`context.RequestAsync("appearance", new JsonObject { ["operation"] = "set-auto-accent", ["enabled"] = true })`。也可通过既有命令服务使用 `settings.set accentFromBackground true`；颜色仍由同一个宿主设置模型持久化，`host` 状态带 `accentFromBackground`。默认关闭；开启或背景变化时异步提取，关闭/移除背景后保留最后颜色。没有背景或透明背景时不虚构颜色，失败保留原主题并报告错误。只分析有界缩略图，不创建持续采样任务。
 
+### 后台歌单导入与页面本地操作
+
+声明 `media.import-background.v1` 后，可在用户手势中请求 `media`：
+
+```json
+{"operation":"import-catalog","catalogId":"stable-id","name":"歌单名","background":true}
+```
+
+确认后立即返回 `success`、`pending: true`、`playlistId` 和 `jobId`，目标歌单已经创建。宿主以字符串参数 `includeArtwork: "false"` 读取轻量 `catalog.list`；插件应返回稳定 ID 和已有的基本信息，不能在此阶段逐首获取封面或歌词。引用导入后，宿主按小批调用 `music.artwork`（已声明 `media.artwork-batch.v1`）补齐基本信息与封面；没有批量能力时回退到 `music.describe`。补全失败保留引用并记录警告，退出或停用插件会取消任务。省略 `background` 时保留原同步导入语义。
+
+页面声明 `ui.visibility-actions.v1` 后，按钮可使用 `hideTargets` / `showTargets`（控件 ID 数组）立即隐藏或恢复页面内控件，然后再执行可选的插件 `action`。本地操作不等待插件会话锁，不取消后台任务；不能修改其他插件或宿主页面。只读 `selectable-text` 可设置 `preserveScroll: true`，防止焦点请求将长文本滚动回顶部。绑定内容相同时宿主不重复赋值，保留选择状态。

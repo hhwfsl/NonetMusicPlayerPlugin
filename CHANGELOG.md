@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.16.1 · 2026-12-06
+
+- 对齐桌面 beta.53 / CLI beta.36 的接口文档，补充平台搜索、曲目分享、只读目录订阅及无窗口宿主的开发指引。
+- 增加音源目录和公开分享链接的共享 SDK 回归检查，沿用 Contract 2、SDK 4.16.0 和 Hello World 插件 1.1.0。
+- 构建脚本统一使用模板的 NuGet 配置，跨架构打包复用一次构建的宿主打包器。
+
+- 补充 `ui.page-transitions.v1`、按路由叠加的动画配置、有效配置查询与取消恢复规则。
+- 补充可选 `files.transform.v1`、文件扩展名注册、导入前转换、取消与源文件保留约束。
+- 补充可选 `statistics.journal.v1` 能力、`statistics.history` 分页查询、会话与片段字段、记录覆盖范围和 SQLite 备份语义。
+- 补充小时聆听时长查询 `recent.hourDurations`、主页图表锚点及 `playlists` 导航说明，保留既有播放次数字段语义。
+
 ## 4.16.0 · 2026-10-24
 
 - 对齐 Nonet 桌面 0.4.0-beta.37 / SDK 4.16.0，保留 SDK 程序集兼容基线 4.0.0.0。

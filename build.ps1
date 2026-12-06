@@ -4,9 +4,13 @@ $taskPlayer = [IO.Path]::GetFullPath($Player)
 $env:NUGET_PACKAGES = Join-Path $taskPlayer '.packages'
 $taskPackager = Join-Path $taskPlayer 'tools/NonetMusicPlayer.PluginPackager/NonetMusicPlayer.PluginPackager.csproj'
 if (-not (Test-Path -LiteralPath $taskPackager)) { throw 'Clone NonetMusicPlayer or specify -Player first.' }
+$taskNuget = Join-Path $PSScriptRoot 'NuGet.Config'
 # 模板引用宿主 API，运行包只包含声明的 JSON/入口；不复制 SDK 或生成源码 ZIP。
-dotnet build (Join-Path $PSScriptRoot 'NonetMusicPlayerPlugin.slnx') -c Release "-p:NonetPlayerRoot=$taskPlayer"
+dotnet build (Join-Path $PSScriptRoot 'NonetMusicPlayerPlugin.slnx') -c Release "-p:NonetPlayerRoot=$taskPlayer" --configfile $taskNuget -m:1 -nr:false
 if ($LASTEXITCODE -ne 0) { throw 'Plugin build failed.' }
+dotnet build $taskPackager -c Release --configfile $taskNuget -m:1 -nr:false
+if ($LASTEXITCODE -ne 0) { throw 'Host packager build failed.' }
+$taskPackagerDll = Join-Path (Split-Path $taskPackager) 'bin/Release/net10.0/NonetMusicPlayer.PluginPackager.dll'
 $taskManifest = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'plugin/manifest.json') | ConvertFrom-Json
 $taskStage = Join-Path $PSScriptRoot ('artifacts/package-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $taskStage -Force | Out-Null
@@ -18,7 +22,7 @@ foreach ($rid in $Rids) {
 }
 foreach ($taskRid in $Rids) {
     $taskOutput = Join-Path $PSScriptRoot "publish/$($taskManifest.id)-$($taskManifest.version)-$taskRid.impp"
-    dotnet run --project $taskPackager -c Release -- pack --source $taskStage --output $taskOutput --rid $taskRid --force
+    dotnet $taskPackagerDll pack --source $taskStage --output $taskOutput --rid $taskRid --force
     if ($LASTEXITCODE -ne 0) { throw 'Plugin validation failed.' }
 }
 # 仅在全部新包成功后移除本模板的旧版产物；不删除源码、其他插件或当前版本。

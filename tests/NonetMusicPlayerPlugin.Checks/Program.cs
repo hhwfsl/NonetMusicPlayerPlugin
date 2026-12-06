@@ -45,6 +45,22 @@ internal static class Program
             var choice = ExtensionContract.ReadPage(selectPage).Root;
             Require(choice is { PopupPlacement: "top", SuppressTooltips: true } && ExtensionContract.Capabilities.Contains("ui.select-options.v1"), "SDK 4.16 optional select fields are available.");
             Require(ExtensionContract.Capabilities.Contains("statistics.charts.v1") && StyleSheetContract.ControlTypes.Contains("ListeningBarChart"), "Current chart and style interfaces are directly referenced.");
+            // 只读目录按原始行核对总数，分享接口返回独立的公开链接。
+            var catalog = new ProviderCatalog { Name = "Fixture", Total = 2, UnavailableCount = 1, Tracks = [new() { Id = "fixture-track", Title = "Fixture track" }] };
+            var catalogJson = System.Text.Json.JsonSerializer.Serialize(catalog, MusicSourceJson.Default.ProviderCatalog);
+            var restored = System.Text.Json.JsonSerializer.Deserialize(catalogJson, MusicSourceJson.Default.ProviderCatalog)!;
+            Require(restored.Tracks.Count + restored.UnavailableCount == restored.Total
+                && ExtensionContract.Capabilities.Contains(MusicSearchContract.FollowCatalogCapability)
+                && ExtensionContract.Capabilities.Contains(MusicSearchContract.ShareLinkCapability), "Read-only folder and public share capabilities are available from the host SDK.");
+            Require(MusicSearchContract.ValidateShareLink("https://music.example.org/track/fixture").Host == "music.example.org", "Public HTTPS share link is accepted.");
+            Reject(() => MusicSearchContract.ValidateShareLink("http://127.0.0.1/track/fixture"), "Local playback proxies are not public share links.");
+            FileTransformContract.ValidateExtensions([".example"]);
+            Require(ExtensionContract.Capabilities.Contains(FileTransformContract.Capability), "Optional file transformation is available from the host SDK.");
+            var motionStyle = new StyleSheet { Id = "fixture.navigation", Name = "Navigation", PageTransitions = new() { Defaults = new() { Effect = "fade", DurationMs = 200 } } };
+            StyleSheetContract.Validate(motionStyle);
+            var motionRoundTrip = System.Text.Json.JsonSerializer.Deserialize(System.Text.Json.JsonSerializer.Serialize(motionStyle, StyleSheetJson.Default.StyleSheet), StyleSheetJson.Default.StyleSheet)!;
+            Require(ExtensionContract.Capabilities.Contains(PageTransitionContract.Capability) && PageTransitionContract.Resolve([motionRoundTrip], "library", "settings").Effect == "fade", "Optional navigation animation uses the shared SDK and source-generated style model.");
+            Reject(() => FileTransformContract.ValidateExtensions(["../invalid"]), "Transformation extensions cannot contain paths.");
             ExtensionContract.ValidateFrame(new() { Requests = [new("prompt", "dialogs.prompt", new() { ["text"] = "Rename", ["initial"] = "Old" })] });
             var backend = new NonetMusicPlayerPlugin.HelloWorld(); var frame = backend.InitializeAsync(new(2, values.ToJsonString(), work, ExtensionContract.Capabilities), default).Result;
             Require(frame.State["greeting"]!.GetValue<string>() == "你好，プラグイン！", "Configuration initializes plugin state.");
