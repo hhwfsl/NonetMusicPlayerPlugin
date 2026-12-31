@@ -1,6 +1,6 @@
 # Nonet 插件开发模板
 
-开发模板 **4.16.1** 对应插件 SDK **4.16.0**，建议使用 [Nonet 桌面 0.4.0-beta.53](https://github.com/hhwfsl/NonetMusicPlayer/releases/tag/v0.4.0-beta.53) 源码构建和调试。SDK 程序集兼容基线仍为 4.0.0.0，插件按所需能力协商兼容性。
+开发模板 **4.17.0** 对应插件 SDK **4.16.0**，建议使用 [Nonet 桌面 0.4.1-beta](https://github.com/hhwfsl/NonetMusicPlayer/releases/tag/v0.4.1-beta) 源码构建和调试。SDK 程序集兼容基线仍为 4.0.0.0，插件按所需能力协商兼容性。
 
 SDK 4.16 增加可选选择器方向/提示控制及近期统计图表接口。完整能力及兼容规则见 [PLUGIN_DEVELOPMENT](docs/PLUGIN_DEVELOPMENT.md)、[UNIVERSAL_EXTENSIONS](docs/UNIVERSAL_EXTENSIONS.md) 和 [STYLE_EXTENSIONS](docs/STYLE_EXTENSIONS.md)。最小模板仍通过 ProjectReference 使用宿主 SDK，不强制声明这些能力。
 
@@ -44,7 +44,13 @@ pwsh ./build.ps1 -Player D:/Source/NonetMusicPlayer -Rids win-x64
 
 无业务页面的浮层或后台扩展可使用 SDK 4.6 的 `hasPage=false` 与 `ui.page-optional.v1`，详见接口参考；默认示例继续保留页面以兼容既有宿主。
 
-默认生成 Windows x64/x86/ARM64、Linux x64/ARM64 和 macOS x64 六种发行包，分别位于 `publish/`。每包只含本平台入口、页面、配置规范和许可证。初始 Hello World 插件版本为 1.1.0，与模板/SDK 版本独立编号。可用 `-Rids win-x64` 仅打包一个目标，不要把源码目录压缩后当作安装包。
+默认生成 Windows x64/x86/ARM64、Linux x64/ARM64 和 macOS x64 六种发行包，分别位于 `publish/`。每包只含本平台入口、页面、配置规范和许可证。初始 Hello World 插件版本为 1.2.0，与模板/SDK 版本独立编号。可用 `-Rids win-x64` 仅打包一个目标，不要把源码目录压缩后当作安装包。
+
+## 查询宿主命令
+
+在 Hello World 页面点击「查询可用导航命令」。示例使用 `catalog` 读取当前插件能调用的导航命令。桌面 0.4.1-beta 可返回 `settings.open` 和 `settings.back`，旧宿主仍可使用问候按钮。查询不会跳转页面，也不额外申请读曲库、播放或修改设置的权限。
+
+[宿主命令与权限](docs/UNIVERSAL_EXTENSIONS.md#宿主命令发现)列出了定时关闭、连续播放、主题色和全局搜索的参数。插件通过 `commands` 服务传递操作 ID 和字符串参数数组。
 
 ## 修改示例
 

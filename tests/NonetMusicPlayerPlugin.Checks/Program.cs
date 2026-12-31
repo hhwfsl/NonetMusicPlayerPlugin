@@ -64,6 +64,21 @@ internal static class Program
             ExtensionContract.ValidateFrame(new() { Requests = [new("prompt", "dialogs.prompt", new() { ["text"] = "Rename", ["initial"] = "Old" })] });
             var backend = new NonetMusicPlayerPlugin.HelloWorld(); var frame = backend.InitializeAsync(new(2, values.ToJsonString(), work, ExtensionContract.Capabilities), default).Result;
             Require(frame.State["greeting"]!.GetValue<string>() == "你好，プラグイン！", "Configuration initializes plugin state.");
+            // 真实目录只应显示当前插件获准使用的命令。旧宿主和迟到响应都不应破坏问候功能。
+            var inspect = new ExtensionInvocation("inspect-commands", new());
+            var request = backend.InvokeAsync(inspect, default).Result.Requests.Single();
+            Require(request.Service == "catalog" && request.Arguments.Count == 0, "Discovery is read-only.");
+            var current = backend.InvokeAsync(inspect, default).Result.Requests.Single();
+            Require(request.Id != current.Id && backend.CompleteAsync(request.Id, new(), default).Result.Requests.Single() == current, "Stale response ignored.");
+            var commandCatalog = JsonNode.Parse("""{"commands":[{"operation":"settings.open"},{"operation":"settings.back"},{"operation":"player.stop"}]}""")!.AsObject();
+            var complete = backend.CompleteAsync(current.Id, commandCatalog, default).Result;
+            ExtensionContract.ValidateFrame(complete);
+            var text = complete.State["navigation"]!.GetValue<string>();
+            Require(text.Contains("settings.open") && text.Contains("settings.back") && !text.Contains("player.stop") && complete.Requests.Count == 0, "Navigation result only, no automatic execution.");
+            var legacy = new NonetMusicPlayerPlugin.HelloWorld();
+            legacy.InitializeAsync(new(2, "{}", work, []), default).GetAwaiter().GetResult();
+            Require(legacy.InvokeAsync(inspect, default).Result.Requests.Count == 0
+                && legacy.InvokeAsync(new("greet", new()), default).Result.State["count"]!.GetValue<int>() == 1, "Old hosts keep the greeting.");
             var hash = System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(package));
             Reject(() => PluginPackageBuilder.Pack(source, package), "Existing output is protected.");
             Require(hash.SequenceEqual(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(package))), "Rejected build leaves old package intact.");

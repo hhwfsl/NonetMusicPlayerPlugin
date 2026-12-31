@@ -1,9 +1,9 @@
 {
   "id": "developer.hello-world",
   "name": "Hello World",
-  "version": "1.1.0",
-  "repositoryOwner": "YourGitHubAccount",
-  "repositoryName": "nonet_plugin_hello_world",
+  "version": "1.2.0",
+  "repositoryOwner": "hhwfsl",
+  "repositoryName": "NonetMusicPlayerPlugin",
   "contractVersion": 2,
   "type": "extension",
   "author": "Plugin Developer",

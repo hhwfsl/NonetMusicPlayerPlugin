@@ -1,5 +1,9 @@
 # 插件接口与能力参考
 
+查看[宿主命令发现](UNIVERSAL_EXTENSIONS.md#宿主命令发现)，了解如何查询当前可用的操作并兼容旧宿主。
+
+普通页面过渡使用可选 `ui.page-transitions.v1`，通过 `styles` 服务配置与查询，详见 [页面过渡协议](PAGE_TRANSITIONS.md)。
+
 SDK 4.16 的选择器方向及提示控制见 [PLUGIN_DEVELOPMENT](PLUGIN_DEVELOPMENT.md)，近期统计与查询结果见 [UNIVERSAL_EXTENSIONS](UNIVERSAL_EXTENSIONS.md)，图表和卡片外观见 [STYLE_EXTENSIONS](STYLE_EXTENSIONS.md)。基础示例只声明实际使用的能力；额外功能须按宿主提供的能力列表协商。
 
 完整界面方案见 [INTERFACE_PRESETS](INTERFACE_PRESETS.md)，使用 SDK 4.15 的可选 `ui.composition.v1` 与既有 styles 服务。布局文件只描述表现，不能写入设置、运行脚本或新增业务功能。

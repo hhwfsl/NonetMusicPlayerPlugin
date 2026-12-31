@@ -17,6 +17,15 @@
         "text": "Hello",
         "action": "greet",
         "tooltip": "Hello, Nonet!"
+      },
+      {
+        "type": "button",
+        "text": "查询可用导航命令",
+        "action": "inspect-commands"
+      },
+      {
+        "type": "selectable-text",
+        "bind": "navigation"
       }
     ]
   }

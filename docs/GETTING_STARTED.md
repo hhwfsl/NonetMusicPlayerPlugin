@@ -1,5 +1,9 @@
 # 从零开发 Nonet 插件
 
+页面动画可使用 `ui.page-transitions.v1`，通过已有 `styles` 服务提交仅含动画参数的风格，详见 [PAGE_TRANSITIONS](PAGE_TRANSITIONS.md)。无需改写布局或接管导航业务。
+
+本地文件转换可使用新增的可选 `files.transform.v1`，详见 [UNIVERSAL_EXTENSIONS](UNIVERSAL_EXTENSIONS.md) 的“导入前文件转换”。转换器通过通用服务注册后缀，不重写播放器的导入界面；仅处理用户本次提供的文件，返回另一普通音频文件路径，保留原件并支持取消。
+
 本教程使用模板自带的 Hello World，完成开发、打包、导入、调试与同 ID 更新。接口细节见 [REFERENCE.md](REFERENCE.md)。
 
 ## 1. 准备开发环境
@@ -34,7 +38,7 @@ pwsh ./build.ps1 -Player ../NonetMusicPlayer -Rids win-x64
 
 macOS 用 `osx-x64`，Linux 用 `linux-x64` 或 `linux-arm64`，Windows 可用 `win-x64`、`win-x86` 或 `win-arm64`。省略 `-Rids` 时打包全部六种目标。本示例是共享宿主运行时的托管 DLL，无需下载独立运行时或安装 Native AOT 工具链。
 
-导入 `publish/developer.hello-world-1.1.0-win-x64.impp` 到 Nonet 插件中心。启用托管代码时确认信任提示，打开侧边栏插件页，点击问候按钮，确认计数增加。此时已验证源码、SDK、打包器与真实宿主整条链路。
+导入 `publish/developer.hello-world-1.2.0-win-x64.impp` 到 Nonet 插件中心。启用托管代码时确认信任提示，打开侧边栏插件页，点击问候按钮，确认计数增加。再点击「查询可用导航命令」。在桌面 0.4.1-beta 中可看到 `settings.open` 和 `settings.back`。旧宿主展示它实际支持的命令。
 
 ## 3. 为自己的插件建立身份
 
@@ -144,7 +148,7 @@ pwsh ./build.ps1 -Player ../NonetMusicPlayer -Rids win-x64
 
 ## 10. 发布与更新
 
-例如将 manifest.version 从 `1.1.0` 增加到 `1.1.1`，重新构建。用户拖入新包时宿主识别同 ID，确认后升级；低版本拒绝覆盖，高版本不改变原身份。
+例如将 manifest.version 从 `1.2.0` 增加到 `1.2.1`，重新构建。用户拖入新包时宿主识别同 ID，确认后升级；低版本拒绝覆盖，高版本不改变原身份。
 
 GitHub Release 按支持的 RID 分别上传 impp，每包仅包含一个平台入口。不要上传 bin/obj、凭据、缓存或个人使用数据，也不要将源码 ZIP 作为插件安装包。包名称可以带版本，身份和版本仍以清单为准。
 
